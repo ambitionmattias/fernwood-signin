@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fernwood – Sign in</title>
+<style>
+  :root { --ink:#16211b; --muted:#7a857f; --line:#dfe5e1; --accent:#2f6b4f; --bg:#c9d6cd; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink);
+         min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { background:#fff; border-radius:32px; display:grid; grid-template-columns:1fr 1fr; gap:48px;
+          padding:40px; width:100%; max-width:1080px; box-shadow:0 20px 60px rgba(22,33,27,.15); }
+  .left { padding:16px 8px 8px 16px; display:flex; flex-direction:column; }
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom:44px; }
+  .brand svg { width:42px; height:42px; }
+  .brand b { font-size:26px; letter-spacing:-.5px; display:block; line-height:1; }
+  .brand small { font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.3px; }
+  h1 { font-size:36px; letter-spacing:-1px; }
+  .sub { color:var(--muted); font-size:18px; margin:6px 0 26px; }
+  .field { display:flex; align-items:center; gap:16px; border:1.5px solid var(--line); border-radius:20px;
+           padding:12px 18px; transition:border-color .2s, box-shadow .2s; }
+  .field:focus-within { border-color:var(--accent); box-shadow:0 0 0 4px rgba(47,107,79,.12); }
+  .field .ico { padding-right:16px; border-right:1.5px solid var(--line); display:flex; }
+  .field .ico svg { width:26px; height:26px; }
+  .field label { font-size:13px; color:var(--muted); display:block; }
+  .field input { border:0; outline:0; font:inherit; font-size:18px; font-weight:600; width:100%; background:none; color:var(--ink); }
+  .tick { width:26px; height:26px; border-radius:50%; background:#34c35f; display:grid; place-items:center; flex:none;
+          opacity:0; transform:scale(.6); transition:.2s; }
+  .tick.on { opacity:1; transform:none; }
+  .tick svg { width:14px; height:14px; }
+  .err { color:#c0392b; font-size:13px; min-height:18px; margin:6px 6px 0; }
+  .primary { width:100%; margin-top:14px; background:var(--ink); color:#fff; border:0; border-radius:20px; padding:20px;
+             font:inherit; font-size:18px; font-weight:600; cursor:pointer; transition:transform .1s, background .2s; }
+  .primary:hover { background:#24352b; } .primary:active { transform:scale(.99); }
+  .or { display:flex; align-items:center; gap:18px; color:var(--muted); margin:26px 0; font-size:14px; }
+  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+  .social { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .social button { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; border:1.5px solid var(--line);
+                   border-radius:20px; padding:14px 18px; font:inherit; cursor:pointer; transition:border-color .2s; }
+  .social button:hover { border-color:#b9c4bd; }
+  .social svg { width:30px; height:30px; flex:none; }
+  .social span { color:var(--muted); font-size:15px; display:block; line-height:1.2; }
+  .social strong { font-size:17px; }
+  .fine { color:var(--muted); font-size:14px; line-height:1.5; margin-top:auto; padding-top:24px; }
+  .toast { margin-top:12px; padding:12px 16px; border-radius:14px; background:#e8f4ed; color:#1f5a3d; font-size:14px; display:none; }
+
+  .right { position:relative; border-radius:28px 28px 80px 28px; overflow:hidden; min-height:600px; background:#2a3a31; color:#fff; }
+  .slide { position:absolute; inset:0; background-size:cover; background-position:center; background-color:#2a3a31; translate:115% 0; z-index:1; will-change:translate; }
+  .slide.on { translate:0 0; z-index:2; }
+  .slide.moving { transition:translate .9s cubic-bezier(.65,0,.25,1); }
+  .right::after { content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,.82)); }
+  .visit { position:absolute; top:22px; right:22px; z-index:2; background:#fff; color:var(--ink); text-decoration:none;
+           font-style:italic; font-weight:600; padding:14px 24px; border-radius:999px; display:flex; gap:10px; align-items:center; }
+  .caption { position:absolute; left:32px; right:32px; bottom:70px; z-index:2; }
+  .caption p { opacity:.85; margin-bottom:6px; }
+  .caption h2 { font-size:28px; line-height:1.2; letter-spacing:-.5px; margin-bottom:22px; }
+  .pills { display:flex; gap:12px; flex-wrap:wrap; }
+  .pills span { border:1.5px solid #fff; border-radius:999px; padding:10px 20px; font-weight:600; font-size:15px; }
+  .dots { position:absolute; bottom:28px; left:0; right:0; z-index:2; display:flex; justify-content:center; gap:10px; }
+  .dots i { width:80px; height:6px; border-radius:3px; background:rgba(255,255,255,.4); cursor:pointer; }
+  .dots i.on { background:#fff; }
+
+  /* ---------- micro-interactions ---------- */
+  /* staggered entrance */
+  @keyframes rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+  @keyframes pop  { from { opacity:0; transform:scale(.96); } to { opacity:1; transform:none; } }
+  .card { animation:pop .6s cubic-bezier(.2,.8,.2,1) both; }
+  .left > *, .left form > *, .social button { animation:rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  .brand { animation-delay:.10s; } h1 { animation-delay:.18s; } .sub { animation-delay:.24s; }
+  #f { animation:none; }
+  .field { animation-delay:.30s; } .primary { animation-delay:.38s; } .or { animation-delay:.44s; }
+  .social button:nth-child(1) { animation-delay:.50s; } .social button:nth-child(2) { animation-delay:.56s; }
+  .fine { animation-delay:.62s; }
+  .right { animation:rise .8s .2s cubic-bezier(.2,.8,.2,1) both; }
+  /* backwards-only fill so hover/active transforms still work after the entrance */
+  .card, .right, .left > *, .left form > *, .social button { animation-fill-mode:backwards; }
+
+  /* logo */
+  .brand svg { transition:transform .5s cubic-bezier(.3,1.6,.5,1); cursor:pointer; }
+  .brand:hover svg { transform:rotate(-12deg) scale(1.12); }
+
+  /* field */
+  .field .ico svg { transition:transform .3s; }
+  .field:focus-within .ico svg { transform:translateY(-2px) scale(1.1); }
+  .field label { transition:color .2s, transform .2s; transform-origin:left; }
+  .field:focus-within label { color:var(--accent); transform:scale(.95); }
+  .tick.on { animation:tickpop .45s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes tickpop { 0% { transform:scale(.3); } 100% { transform:scale(1); } }
+  .tick svg path { stroke-dasharray:20; stroke-dashoffset:0; }
+  .tick.on svg path { animation:draw .4s .1s ease-out both; }
+  @keyframes draw { from { stroke-dashoffset:20; } to { stroke-dashoffset:0; } }
+  .field.shake { animation:shake .45s; border-color:#c0392b; }
+  @keyframes shake { 20%,60% { transform:translateX(-7px); } 40%,80% { transform:translateX(7px); } }
+  .err { transition:opacity .2s; }
+
+  /* primary button: ripple, spinner, success */
+  .primary { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .primary .arrow { display:inline-block; transition:transform .25s; }
+  .primary:hover .arrow { transform:translateX(5px); }
+  .primary .spin { display:none; width:20px; height:20px; border:2.5px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .primary.loading { pointer-events:none; } .primary.loading .spin { display:block; } .primary.loading .arrow { display:none; }
+  .primary.done { background:#2f6b4f; pointer-events:none; }
+  .primary.done .arrow { display:none; }
+  .ripple { position:absolute; border-radius:50%; background:rgba(255,255,255,.35); transform:scale(0); animation:ripple .6s ease-out forwards; pointer-events:none; }
+  .social .ripple { background:rgba(47,107,79,.18); }
+  @keyframes ripple { to { transform:scale(1); opacity:0; } }
+  .toast { animation:rise .4s both; }
+
+  /* social buttons */
+  .social button { position:relative; overflow:hidden; transition:transform .25s cubic-bezier(.3,1.6,.5,1), border-color .2s, box-shadow .25s; }
+  .social button:hover { transform:translateY(-3px); box-shadow:0 10px 24px rgba(22,33,27,.1); }
+  .social button:active { transform:translateY(0) scale(.97); }
+  .social button svg { transition:transform .4s cubic-bezier(.3,1.6,.5,1); }
+  .social button:hover svg { transform:rotate(-10deg) scale(1.12); }
+
+  /* hero */
+  .slide { transform:scale(1.12); }
+  .slide.on { animation:kb 9s ease-out forwards; }
+  @keyframes kb { from { transform:scale(1); } to { transform:scale(1.12); } }
+  .visit, .caption { transition:transform .25s ease-out; }
+  .visit { transform:translate(calc(var(--px,0) * -10px), calc(var(--py,0) * -10px)); transition:transform .25s ease-out, box-shadow .25s; }
+  .visit:hover { box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .visit svg { transition:transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .visit:hover svg { transform:translate(3px,-3px); }
+  .caption { transform:translate(calc(var(--px,0) * 8px), calc(var(--py,0) * 8px)); }
+  .caption p, .caption h2 { transition:opacity .35s, transform .35s; }
+  .caption.swap p, .caption.swap h2 { opacity:0; transform:translateY(10px); }
+  .pills span { transition:background .25s, color .25s, transform .25s; cursor:default; }
+  .pills span:hover { background:#fff; color:var(--ink); transform:translateY(-2px); }
+  .dots i { position:relative; overflow:hidden; transition:transform .2s; }
+  .dots i:hover { transform:scaleY(1.8); }
+  .dots i.on { background:rgba(255,255,255,.4); }
+  .dots i::after { content:""; position:absolute; inset:0; background:#fff; transform:scaleX(0); transform-origin:left; }
+  .dots i.on::after { animation:fill 5s linear forwards; }
+  .right.paused .dots i.on::after, .right.paused .slide.on { animation-play-state:paused; }
+  @keyframes fill { to { transform:scaleX(1); } }
+
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; transition-duration:.01ms !important; }
+  }
+
+  @media (max-width:860px) {
+    .card { grid-template-columns:1fr; padding:24px; gap:24px; }
+    .right { min-height:420px; order:-1; border-radius:24px 24px 60px 24px; }
+    .dots i { width:48px; }
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <section class="left">
+    <div class="brand">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 6 40h36L24 3Z" fill="#2f6b4f"/><path d="M24 17 14 40h20L24 17Z" fill="#16211b"/></svg>
+      <div><b>Fernwood</b><small>Trail &amp; outdoor wear</small></div>
+    </div>
+
+    <h1>Welcome back!</h1>
+    <p class="sub">Sign in to pick up where you left off</p>
+
+    <form id="f" novalidate>
+      <div class="field">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#16211b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m7 10 5 3.5L17 10"/></svg></span>
+        <div style="flex:1">
+          <label for="email">Email address</label>
+          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" value="sam.rivera@example.com">
+        </div>
+        <span class="tick" id="tick"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.5"/></svg></span>
+      </div>
+      <div class="err" id="err"></div>
+      <button class="primary" type="submit"><i class="spin"></i><span class="lbl">Continue with email</span><span class="arrow">→</span></button>
+      <div class="toast" id="toast"></div>
+    </form>
+
+    <div class="or">OR</div>
+
+    <div class="social">
+      <button type="button" data-p="Google">
+        <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        <div><span>Continue with</span><strong>Google</strong></div>
+      </button>
+      <button type="button" data-p="Apple">
+        <svg viewBox="0 0 24 24"><path fill="#000" d="M16.4 12.7c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6 6.9 4.5 7.9 3.6 9.4c-1.8 3.100-.5 7.700 1.300 10.200.9 1.200 1.900 2.600 3.300 2.500 1.300-.1 1.800-.8 3.400-.8s2 .8 3.300.8c1.400 0 2.300-1.200 3.100-2.500 1-1.400 1.400-2.800 1.400-2.900-.1 0-2.700-1-2.700-4zM14 5.200c.7-.9 1.200-2.100 1.100-3.200-1 0-2.300.7-3 1.600-.7.8-1.200 2-1.100 3.100 1.200.1 2.300-.6 3-1.500z"/></svg>
+        <div><span>Continue with</span><strong>Apple</strong></div>
+      </button>
+    </div>
+
+    <p class="fine">Fernwood: durable, responsibly made outerwear for the trail, the commute and everything between. Free returns within 60 days.</p>
+  </section>
+
+  <aside class="right" id="hero">
+    <div class="slide on" style="background-image:url('https://picsum.photos/id/1018/900/1200')"></div>
+    <div class="slide" style="background-image:url('https://picsum.photos/id/1036/900/1200')"></div>
+    <div class="slide" style="background-image:url('https://picsum.photos/id/1043/900/1200')"></div>
+    <a class="visit" href="#">fernwood.shop
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16211b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <div class="caption" id="cap">
+      <p id="capP">Built for the outdoors.</p>
+      <h2 id="capH">“Finally, a jacket that keeps up with every season.”</h2>
+      <div class="pills"><span>60-day returns</span><span>Carbon-neutral shipping</span></div>
+    </div>
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+  </aside>
+</main>
+
+<script>
+  const email = document.getElementById('email'), tick = document.getElementById('tick'),
+        err = document.getElementById('err'), toast = document.getElementById('toast');
+  const valid = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+  const sync = () => tick.classList.toggle('on', valid(email.value));
+  email.addEventListener('input', () => { sync(); err.textContent = ''; });
+  sync();
+
+  const field = document.querySelector('.field'), btn = document.querySelector('.primary'),
+        lbl = btn.querySelector('.lbl');
+
+  // ripple on any button press
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.primary, .social button'); if (!b) return;
+    const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2, d = document.createElement('span');
+    d.className = 'ripple';
+    d.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s/2}px;top:${e.clientY - r.top - s/2}px`;
+    b.appendChild(d); setTimeout(() => d.remove(), 650);
+  });
+
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!valid(email.value)) {
+      err.textContent = 'Please enter a valid email address.';
+      field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake');
+      email.focus(); return;
+    }
+    field.classList.remove('shake'); toast.style.display = 'none';
+    btn.classList.add('loading'); lbl.textContent = 'Signing you in…';
+    setTimeout(() => {
+      btn.classList.remove('loading'); btn.classList.add('done'); lbl.textContent = '✓ Link sent';
+      show(`Demo only: a sign-in link would be sent to ${email.value.trim()}.`);
+      setTimeout(() => { btn.classList.remove('done'); lbl.textContent = 'Continue with email'; }, 2600);
+    }, 1200);
+  });
+  document.querySelectorAll('[data-p]').forEach(b =>
+    b.addEventListener('click', () => show(`Demo only: ${b.dataset.p} sign-in isn't connected.`)));
+  function show(t) { toast.textContent = t; toast.style.display = 'block'; }
+
+  const slides = [...document.querySelectorAll('.slide')], dots = [...document.querySelectorAll('.dots i')];
+  const copy = [
+    ['Built for the outdoors.', '“Finally, a jacket that keeps up with every season.”'],
+    ['Made to last.', '“Two winters in and it still looks brand new.”'],
+    ['Light on the planet.', '“Recycled fabrics, repairable seams, zero compromise.”']
+  ];
+  const cap = document.getElementById('cap'), hero = document.getElementById('hero');
+  // preload so slides never pop in while sliding
+  slides.forEach(s => { const m = /url\(["']?(.+?)["']?\)/.exec(s.style.backgroundImage); if (m) new Image().src = m[1]; });
+  let n = 0, timer;
+  function restart() { clearInterval(timer); timer = setInterval(() => go((n + 1) % slides.length, 1), 5000); }
+  function pulseDots() { dots.forEach((d, k) => { d.classList.remove('on'); void d.offsetWidth; d.classList.toggle('on', k === n); }); }
+  function go(i, dir) {
+    if (i === n) { pulseDots(); restart(); return; }
+    const old = n, inc = slides[i], out = slides[old];
+    dir = dir || (i > old ? 1 : -1);
+    // park the incoming slide on its entry side (no transition), then animate both
+    slides.forEach(s => s.classList.remove('moving'));
+    inc.style.translate = (dir * 115) + '% 0';
+    void inc.offsetWidth;
+    slides.forEach(s => s.classList.add('moving'));
+    inc.style.translate = '0 0';
+    out.style.translate = (-dir * 115) + '% 0';   // outgoing is pushed out by the incoming slide
+    n = i;
+    slides.forEach((s, k) => s.classList.toggle('on', k === n));
+    pulseDots();
+    cap.classList.add('swap');
+    setTimeout(() => { capP.textContent = copy[n][0]; capH.textContent = copy[n][1]; cap.classList.remove('swap'); }, 350);
+    restart();
+  }
+  dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+  // pause on hover, parallax on mouse move
+  hero.addEventListener('mouseenter', () => { hero.classList.add('paused'); clearInterval(timer); });
+  hero.addEventListener('mouseleave', () => {
+    hero.classList.remove('paused'); hero.style.setProperty('--px', 0); hero.style.setProperty('--py', 0); go(n);
+  });
+  hero.addEventListener('mousemove', e => {
+    const r = hero.getBoundingClientRect();
+    hero.style.setProperty('--px', ((e.clientX - r.left) / r.width - .5).toFixed(3));
+    hero.style.setProperty('--py', ((e.clientY - r.top) / r.height - .5).toFixed(3));
+  });
+  restart();
+</script>
+</body>
+</html>
